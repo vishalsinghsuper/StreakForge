@@ -14,6 +14,7 @@ import AvatarMenu from "./AvatarMenu";
 import Notes from "./Notes";
 import ArchiveView from "./Archive";
 import OverlayWorkspace from "./OverlayWorkspace";
+import { getLocalDateStr } from "../localDb";
 
 
 
@@ -66,9 +67,10 @@ export default function Dashboard({ user, api, onUserUpdate, onLogout }) {
     }
   }, [toast]);
 
-  // Initial data load
+  // Initial data load & automatic local midnight rollover check
   React.useEffect(() => {
-    async function load() {
+    let active = true;
+    async function loadAll() {
       try {
         const [h, e, ae, n, s] = await Promise.all([
           api.getHabits(),
@@ -77,18 +79,40 @@ export default function Dashboard({ user, api, onUserUpdate, onLogout }) {
           api.getNotes(),
           api.getStats(),
         ]);
+        if (!active) return;
         setHabits(h);
         setEvents(e);
         setArchivedEvents(ae);
         setNotes(n);
         setStats(s);
       } catch (err) {
-        setError(err.message);
+        if (active) setError(err.message);
       } finally {
-        setLoaded(true);
+        if (active) setLoaded(true);
       }
     }
-    load();
+    loadAll();
+
+    let lastDate = getLocalDateStr();
+    function checkDayChange() {
+      const nowDate = getLocalDateStr();
+      if (nowDate !== lastDate) {
+        lastDate = nowDate;
+        loadAll();
+      }
+    }
+
+    const timer = setInterval(checkDayChange, 60000);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") checkDayChange();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
 
   // Completion summary

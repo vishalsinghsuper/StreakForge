@@ -23,7 +23,7 @@ import GlassCard from "./ui/GlassCard";
 import GlowButton from "./ui/GlowButton";
 import { api } from "../api";
 
-import { API_BASE } from "../config";
+import { resolveMediaUrl } from "../config";
 
 
 // Helper to format file sizes
@@ -243,8 +243,18 @@ export default function Notes({ notes, onAddNote, onDeleteNote }) {
   }
 
   async function triggerDownload(url, filename) {
+    const resolved = resolveMediaUrl(url);
     try {
-      const res = await fetch(`${API_BASE}${url}`);
+      if (resolved.startsWith("data:") || resolved.startsWith("blob:")) {
+        const a = document.createElement("a");
+        a.href = resolved;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        return;
+      }
+      const res = await fetch(resolved);
       const blob = await res.blob();
       const blobUrl = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -257,7 +267,7 @@ export default function Notes({ notes, onAddNote, onDeleteNote }) {
     } catch (err) {
       // Fallback direct link
       const a = document.createElement("a");
-      a.href = `${API_BASE}${url}`;
+      a.href = resolved;
       a.download = filename;
       a.target = "_blank";
       a.click();
@@ -333,7 +343,7 @@ export default function Notes({ notes, onAddNote, onDeleteNote }) {
                   >
                     {isImg ? (
                       <img
-                        src={`${API_BASE}${item.url}`}
+                        src={resolveMediaUrl(item.url)}
                         alt={item.filename}
                         style={{
                           width: "36px",
@@ -549,7 +559,7 @@ export default function Notes({ notes, onAddNote, onDeleteNote }) {
                         <div
                           key={imgIdx}
                           className="hover-lift hover-glow"
-                          onClick={() => setActiveLightbox({ url: `${API_BASE}${img.url}`, filename: img.filename })}
+                          onClick={() => setActiveLightbox({ url: resolveMediaUrl(img.url), filename: img.filename })}
                           style={{
                             position: "relative",
                             width: "160px",
@@ -563,7 +573,7 @@ export default function Notes({ notes, onAddNote, onDeleteNote }) {
                           }}
                         >
                           <img
-                            src={`${API_BASE}${img.url}`}
+                            src={resolveMediaUrl(img.url)}
                             alt={img.filename}
                             style={{
                               width: "100%",

@@ -8,7 +8,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 
-import { API_BASE } from "../config";
+import { resolveMediaUrl } from "../config";
 
 
 /**
@@ -54,11 +54,7 @@ export default function AvatarMenu({ user, onSelect, onLogout }) {
     ? user.username[0].toUpperCase()
     : "?";
 
-  const avatarSrc = user.profilePicture
-    ? user.profilePicture.startsWith("http")
-      ? user.profilePicture
-      : `${API_BASE}${user.profilePicture}`
-    : null;
+  const avatarSrc = resolveMediaUrl(user.profilePicture) || null;
 
   const handleItem = (type) => {
     if (type === "feedback") {

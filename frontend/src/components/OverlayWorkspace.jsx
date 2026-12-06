@@ -6,6 +6,7 @@ import {
   Zap,
   Shield,
   Database,
+  Upload,
   AlertTriangle,
   Bell,
   Volume2,
@@ -28,7 +29,7 @@ import {
   Mail,
 } from "lucide-react";
 
-import { API_BASE } from "../config";
+import { resolveMediaUrl } from "../config";
 
 
 /* ─────────────────────────────────────────────
@@ -89,11 +90,7 @@ function ProfileOverlay({ user, api, onUserUpdate, onClose, setToast }) {
     }
   }
 
-  const avatarSrc = profilePicture
-    ? profilePicture.startsWith("http")
-      ? profilePicture
-      : `${API_BASE}${profilePicture}`
-    : null;
+  const avatarSrc = resolveMediaUrl(profilePicture) || null;
 
   return (
     <div className="ow-content">
@@ -263,6 +260,23 @@ function SettingsOverlay({ user, api, onUserUpdate, onClose, setToast, onLogout 
   const [isChangingPass, setIsChangingPass] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const importInputRef = useRef(null);
+
+  async function handleImportBackup(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      await api.importData(parsed);
+      setToast({ message: "Backup restored to this device. Refreshing…" });
+      window.location.reload();
+    } catch (err) {
+      alert(err.message || "Failed to import backup file.");
+    } finally {
+      if (importInputRef.current) importInputRef.current.value = "";
+    }
+  }
 
   function toggleSetting(key, val, setter) {
     setter(val);
@@ -512,38 +526,55 @@ function SettingsOverlay({ user, api, onUserUpdate, onClose, setToast, onLogout 
               <Database size={20} className="ow-section-icon" />
               <div>
                 <h2 className="ow-section-title">Backup</h2>
-                <p className="ow-section-subtitle">Export and protect your data</p>
+                <p className="ow-section-subtitle">All data is stored locally on this device — export or restore anytime</p>
               </div>
             </div>
             <div className="ow-card">
               <div className="ow-card-header">
-                <span className="ow-card-label">Data Export</span>
+                <span className="ow-card-label">Data Export & Restore</span>
               </div>
               <div className="ow-backup-content">
                 <div className="ow-backup-icon-wrap">
                   <Download size={32} />
                 </div>
                 <div>
-                  <p className="ow-backup-title">Export Forge Ledger</p>
+                  <p className="ow-backup-title">Export or Restore Forge Ledger</p>
                   <p className="ow-backup-desc">
-                    Download a complete backup of all your habits, events, notes, and streaks.
+                    Download a complete JSON backup of your habits, events, notes, and streaks, or restore a previous backup onto this device.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="btn-glass"
-                  style={{ display: "flex", alignItems: "center", gap: "0.5rem", whiteSpace: "nowrap" }}
-                  onClick={async () => {
-                    try {
-                      await api.exportData();
-                      setToast({ message: "Ledger backup downloaded." });
-                    } catch (err) {
-                      alert(err.message || "Failed to export data");
-                    }
-                  }}
-                >
-                  <Download size={15} /> Export My Data
-                </button>
+                <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className="btn-glass"
+                    style={{ display: "flex", alignItems: "center", gap: "0.5rem", whiteSpace: "nowrap" }}
+                    onClick={async () => {
+                      try {
+                        await api.exportData();
+                        setToast({ message: "Ledger backup downloaded." });
+                      } catch (err) {
+                        alert(err.message || "Failed to export data");
+                      }
+                    }}
+                  >
+                    <Download size={15} /> Export My Data
+                  </button>
+                  <input
+                    ref={importInputRef}
+                    type="file"
+                    accept="application/json,.json"
+                    onChange={handleImportBackup}
+                    style={{ display: "none" }}
+                  />
+                  <button
+                    type="button"
+                    className="btn-glass"
+                    style={{ display: "flex", alignItems: "center", gap: "0.5rem", whiteSpace: "nowrap" }}
+                    onClick={() => importInputRef.current?.click()}
+                  >
+                    <Upload size={15} /> Import Backup
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -740,7 +771,7 @@ function AboutOverlay({ onClose }) {
             </div>
             <div className="ow-version-item">
               <span className="ow-version-label">Stack</span>
-              <strong className="ow-version-value">React + Node</strong>
+              <strong className="ow-version-value">React + Local Storage</strong>
             </div>
           </div>
         </div>

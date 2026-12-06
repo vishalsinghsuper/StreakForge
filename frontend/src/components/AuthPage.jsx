@@ -10,7 +10,7 @@ import LampEffect from "./ui/LampEffect";
  * password visibility toggle, and smooth transitions between auth states.
  */
 export default function AuthPage({ onAuthed, onBack, api }) {
-  // "login" | "signup" | "verify" | "forgot" | "forgot-sent"
+  // "login" | "signup" | "verify" | "forgot" | "forgot-reset"
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({
     username: "",
@@ -19,6 +19,9 @@ export default function AuthPage({ onAuthed, onBack, api }) {
     password: "",
     confirmPassword: "",
     forgotEmail: "",
+    resetToken: "",
+    newPassword: "",
+    confirmNewPassword: "",
   });
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
@@ -88,9 +91,47 @@ export default function AuthPage({ onAuthed, onBack, api }) {
     setBusy(true);
     setError("");
     try {
-      await api.forgotPassword({ email: form.forgotEmail });
-      setMode("forgot-sent");
-      setInfo("If an account with that email exists, a password reset link has been sent.");
+      const res = await api.forgotPassword({ email: form.forgotEmail });
+      updateField("resetToken", res.localResetToken || "");
+      setMode("forgot-reset");
+      setInfo(res.message || "Set a new password for your local account.");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleLocalPasswordReset(e) {
+    e.preventDefault();
+    setError("");
+    if (form.newPassword !== form.confirmNewPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+    if (form.newPassword.length < 6) {
+      setError("Password must be at least 6 characters.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const data = await api.resetPassword(form.resetToken, { password: form.newPassword });
+      api.setToken(data.token);
+      onAuthed(data.user);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleGuestStart() {
+    setBusy(true);
+    setError("");
+    try {
+      const data = await api.guestLogin();
+      api.setToken(data.token);
+      onAuthed(data.user);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -144,7 +185,7 @@ export default function AuthPage({ onAuthed, onBack, api }) {
         </button>
         <h2 className="auth-heading">Reset Password</h2>
         <p className="auth-subtitle">
-          Enter the email linked to your account and we'll send you a reset link.
+          Enter the email linked to your local account on this device to reset your password.
         </p>
 
         <form onSubmit={handleForgotPassword}>
@@ -170,10 +211,10 @@ export default function AuthPage({ onAuthed, onBack, api }) {
             {busy ? (
               <>
                 <span className="auth-spinner" />
-                Sending...
+                Verifying...
               </>
             ) : (
-              "Send Reset Link"
+              "Verify Local Account"
             )}
           </button>
         </form>
@@ -181,37 +222,66 @@ export default function AuthPage({ onAuthed, onBack, api }) {
     );
   }
 
-  /* Render forgot-sent confirmation */
-  function renderForgotSent() {
+  /* Render local password reset form */
+  function renderForgotReset() {
     return (
       <>
         <LogoRow />
-        <div className="auth-success-icon">✉️</div>
-        <h2 className="auth-heading">Check Your Email</h2>
+        <button
+          type="button"
+          className="auth-back-link"
+          onClick={() => switchMode("login")}
+        >
+          <ArrowLeft size={14} /> Back to Sign In
+        </button>
+        <h2 className="auth-heading">Set New Password</h2>
         <p className="auth-subtitle">
-          {info || "We sent a password reset link to your email. Check your inbox and click the link to reset your password."}
-        </p>
-        <p className="auth-subtitle" style={{ fontSize: "0.82rem", marginTop: "-0.5rem" }}>
-          Didn't receive it? Check your spam folder or try again.
+          {info || "Choose a new password for your local StreakForge account."}
         </p>
 
-        <div style={{ display: "grid", gap: "0.75rem", marginTop: "0.5rem" }}>
+        <form onSubmit={handleLocalPasswordReset}>
+          <div className="auth-input-group">
+            <label htmlFor="auth-reset-new-pw">New Password</label>
+            <input
+              id="auth-reset-new-pw"
+              type="password"
+              value={form.newPassword}
+              onChange={(e) => updateField("newPassword", e.target.value)}
+              placeholder="At least 6 characters"
+              minLength={6}
+              required
+            />
+          </div>
+          <div className="auth-input-group">
+            <label htmlFor="auth-reset-confirm-pw">Confirm Password</label>
+            <input
+              id="auth-reset-confirm-pw"
+              type="password"
+              value={form.confirmNewPassword}
+              onChange={(e) => updateField("confirmNewPassword", e.target.value)}
+              placeholder="••••••••"
+              minLength={6}
+              required
+            />
+          </div>
+
+          {error && <div className="error">{error}</div>}
+
           <button
-            type="button"
+            type="submit"
             className="auth-submit-btn"
-            onClick={() => {
-              switchMode("forgot");
-            }}
+            disabled={busy}
           >
-            Try Again
+            {busy ? (
+              <>
+                <span className="auth-spinner" />
+                Updating...
+              </>
+            ) : (
+              "Update Password & Sign In"
+            )}
           </button>
-          <GlowButton
-            variant="ghost"
-            onClick={() => switchMode("login")}
-          >
-            Back to Sign In
-          </GlowButton>
-        </div>
+        </form>
       </>
     );
   }
@@ -406,6 +476,20 @@ export default function AuthPage({ onAuthed, onBack, api }) {
               </>
             )}
           </div>
+
+          <div style={{ marginTop: "1rem", display: "grid", gap: "0.45rem" }}>
+            <GlowButton
+              type="button"
+              variant="glass"
+              onClick={handleGuestStart}
+              disabled={busy}
+            >
+              Continue on This Device (No Account Needed)
+            </GlowButton>
+            <p className="auth-subtitle" style={{ fontSize: "0.75rem", margin: 0, textAlign: "center" }}>
+              All data is stored locally on your device only.
+            </p>
+          </div>
         </form>
       </>
     );
@@ -440,7 +524,7 @@ export default function AuthPage({ onAuthed, onBack, api }) {
         <GlassCard variant="elevated" className="auth-panel">
           {mode === "verify" && renderVerify()}
           {mode === "forgot" && renderForgotPassword()}
-          {mode === "forgot-sent" && renderForgotSent()}
+          {mode === "forgot-reset" && renderForgotReset()}
           {(mode === "login" || mode === "signup") && renderAuthForm()}
         </GlassCard>
       </main>

@@ -1,13 +1,25 @@
 /**
- * StreakForge — Centralized API configuration
+ * StreakForge — Local Device Storage Configuration
  *
- * In production (behind Nginx), VITE_API_BASE is left empty so all
- * fetch calls use relative URLs (e.g. /api/auth/login, /uploads/...).
- * Nginx then proxies /api/ and /uploads/ to the Express backend on port 8000.
- *
- * In local development, leave VITE_API_BASE unset too — Vite's dev server
- * proxies /api/ via vite.config.js, or you can set:
- *   VITE_API_BASE=http://localhost:8000
- * in frontend/.env.local if you prefer explicit targeting.
+ * All data is persisted locally on the user's device via IndexedDB
+ * (with automatic localStorage fallback). No remote database or
+ * backend server is used.
  */
-export const API_BASE = import.meta.env.VITE_API_BASE || "";
+export const API_BASE = "";
+
+/**
+ * Resolves a stored media URL (Data URL, Blob URL, or relative asset path)
+ * safely for rendering in <img> tags and downloads.
+ */
+export function resolveMediaUrl(url) {
+  if (!url) return "";
+  if (
+    url.startsWith("data:") ||
+    url.startsWith("blob:") ||
+    url.startsWith("http://") ||
+    url.startsWith("https://")
+  ) {
+    return url;
+  }
+  return `${API_BASE}${url}`;
+}

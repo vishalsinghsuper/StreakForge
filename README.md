@@ -1,79 +1,43 @@
-# StreakForge — Gamified Productivity Engine
+# StreakForge — Gamified Productivity Engine (Local-First)
 
-StreakForge is a premium gamified productivity and discipline management platform featuring a gorgeous animated "Lamp Theme" UI with dark glassmorphism styling and ambient glowing effects.
+StreakForge is a gamified productivity and discipline management platform featuring an animated "Lamp Theme" UI with glassmorphism styling and ambient glowing effects.
 
-This repository combines two core systems:
-- **Node.js Express + MongoDB Backend** (`backend/`) — featuring user auth, JWT tokens, secure password hashing, rate limiting, and email verification.
-- **Vite + React Frontend** (`frontend/`) — featuring premium glassmorphism interfaces, smooth drifting ambient backgrounds, interactive tab panels, streak analytics, habit forge tracker, notes, and event board.
-- **Legacy Python Backend** (`backend-python/`) — preserved original FastAPI implementation.
-- **Legacy Streamlit Prototype** (`app.py`, `streakforge.py`) — original monolithic desktop prototype.
+All user data — accounts, habits, events, archived events, field notes (including images & file attachments), profile avatars, theme preferences, and streak stats — is stored **locally on the user's device only** (via browser `IndexedDB` with automatic `localStorage` fallback). No MongoDB or remote database server is required.
 
 ---
 
 ## Features
-- **User Authentication**: Secure signup, login, password hashing (bcrypt), and stateful JWT token validation.
-- **Email Verification**: Production-ready verification flow using `nodemailer`. Falls back to console-logging verification URLs in development mode.
-- **The habit Forge**: Pillar-based habit tracking (Iron, Mind, General) with interactive neon indicators and progress metrics.
+- **100% On-Device Storage**: Uses `IndexedDB` (`streakforge_local_db`) and `localStorage` on the user's desktop or mobile browser. Works offline with zero external database dependency.
+- **Local Accounts & Quick Start**: Create password-protected local profiles on your device, or jump right in with **Continue on This Device** (no account setup required).
+- **The Habit Forge**: Pillar-based habit tracking (Iron, Mind, General) with interactive neon indicators and progress metrics.
 - **The Event Board**: Manage tactical tasks and deadlines. Includes timeline schedules, timeless logs, and automatic archival during midnight reset.
-- **Field Notes**: Rich text masonry-grid thoughts ledger.
+- **Field Notes**: Rich masonry-grid thoughts ledger with local image lightbox and file attachment storage/downloads.
 - **The Ledger**: Detailed streak analytics tracker (Master Streaks, PB, and Shadow Streaks).
-- **Midnight Reset & Forge Reset**: Interactive functions to evaluate streaks, reset daily habits, and archive completed cards.
+- **Automatic Local Midnight Reset**: Evaluates daily streaks, resets daily habits, and archives completed events automatically when a new local calendar day begins.
+- **JSON Backup & Restore**: Export all local data to `streakforge_data.json` and restore backups onto any device from **Settings → Backup**.
 
 ---
 
 ## Setup & Running Locally
 
-### 1. Run the Backend Server
 Prerequisite: Node.js (v18+)
 
-```bash
-cd backend
-npm install
-npm run dev
-```
-
-The server will start at `http://localhost:8000`.
-
-#### Database Setup
-By default, the server attempts to connect to local MongoDB at `mongodb://127.0.0.1:27017/streakforge`. 
-- **If a local MongoDB is not running**, the backend automatically spins up an in-memory MongoDB fallback server (`mongodb-memory-server`) to enable seamless testing with zero configuration.
-- To configure an external or cloud database (like MongoDB Atlas), set the `MONGO_URI` environment variable in `backend/.env`.
-
-#### Email Verification Setup
-To enable production email verification, configure the SMTP settings in `backend/.env`:
-```env
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your-email@gmail.com
-SMTP_PASS=your-app-password
-FROM_EMAIL=noreply@streakforge.app
-```
-*If SMTP credentials are not supplied, the backend enters Dev Mode, logging verification URLs directly to the terminal, and auto-verifying users when needed.*
-
----
-
-### 2. Run the Frontend Client
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-The Vite dev server will start at `http://localhost:5173`. Open this URL in your browser to enter the Forge!
+The Vite dev server will start at `http://localhost:5173` (and is also accessible on your local network for phone testing).
+
+To create a production static build (which can be hosted on any static host or opened directly):
+```bash
+cd frontend
+npm run build
+```
 
 ---
 
-## Technical Architecture
-
-### Backend Stack
-- **Express.js**: Lightweight framework for handling APIs.
-- **Mongoose**: Schemas for MongoDB mapping (`User`, `Habit`, `Event`, `Note`, `UserState`).
-- **Helmet**: Secures response HTTP headers.
-- **CORS**: Configured with credentials and origin whitelisting.
-- **Express Rate Limit**: Protects authentication paths from brute-force attempts.
-
-### Frontend Stack
-- **React**: Declarative component framework.
-- **Lucide React**: Modern iconography system.
-- **Vanilla CSS Grid/Flexbox**: Precision modern layouts.
-- **Theme Variables**: Centrally designed custom HSL color variables and layout spacing systems matching the custom Lamp Theme.
+## Repository Structure
+- `frontend/` — Active Vite + React application with local-device storage engine (`frontend/src/localDb.js`).
+- `backend/`, `backend-python/`, `app.py`, `streakforge.py` — Legacy server/prototype implementations (no longer used by the frontend).

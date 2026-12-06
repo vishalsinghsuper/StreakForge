@@ -1,134 +1,58 @@
-import { API_BASE } from "./config";
-const TOKEN_KEY = "streakforge_token";
+import { localApi, getToken, setToken, clearToken } from "./localDb";
 
-export function getToken() {
-  return localStorage.getItem(TOKEN_KEY);
-}
+export { getToken, setToken, clearToken };
 
-export function setToken(token) {
-  localStorage.setItem(TOKEN_KEY, token);
-}
-
-export function clearToken() {
-  localStorage.removeItem(TOKEN_KEY);
-}
-
-async function request(path, options = {}) {
-  const headers = {
-    "Content-Type": "application/json",
-    ...(options.headers || {}),
-  };
-  const token = getToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
-
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-  });
-
-  if (response.status === 204) return null;
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const errorMsg = data.detail || data.error || "Request failed.";
-    const err = new Error(errorMsg);
-    if (response.status === 403 && data.needsVerification) {
-      err.needsVerification = true;
-    }
-    throw err;
-  }
-  return data;
-}
-
+/**
+ * StreakForge API — Local Device Storage Engine
+ *
+ * Every operation reads and writes directly to the user's local device
+ * (IndexedDB + localStorage). No MongoDB or remote server requests are made.
+ */
 export const api = {
   // Authentication
-  login: (payload) => request("/api/auth/login", { method: "POST", body: JSON.stringify(payload) }),
-  signup: (payload) => request("/api/auth/signup", { method: "POST", body: JSON.stringify(payload) }),
-  me: () => request("/api/auth/me"),
-  logout: () => request("/api/auth/logout", { method: "POST" }),
-  resendVerification: (payload) => request("/api/auth/resend-verification", { method: "POST", body: JSON.stringify(payload) }),
-  verifyEmail: (token) => request(`/api/auth/verify-email/${token}`),
-  forgotPassword: (payload) => request("/api/auth/forgot-password", { method: "POST", body: JSON.stringify(payload) }),
-  resetPassword: (token, payload) => request(`/api/auth/reset-password/${token}`, { method: "POST", body: JSON.stringify(payload) }),
-  updateProfile: (payload) => request("/api/auth/profile", { method: "PUT", body: JSON.stringify(payload) }),
-  changePassword: (payload) => request("/api/auth/change-password", { method: "PUT", body: JSON.stringify(payload) }),
-  updateTheme: (themePreference) => request("/api/auth/theme", { method: "PUT", body: JSON.stringify({ themePreference }) }),
-  exportData: async () => {
-    const token = getToken();
-    const headers = {};
-    if (token) headers.Authorization = `Bearer ${token}`;
-    const response = await fetch(`${API_BASE}/api/auth/export`, { headers });
-    if (!response.ok) throw new Error("Failed to export data");
-    const blob = await response.blob();
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "streakforge_data.json";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
-  },
-  resetData: () => request("/api/auth/reset-data", { method: "DELETE" }),
-  deleteAccount: () => request("/api/auth/delete-account", { method: "DELETE" }),
-  uploadProfilePicture: async (file) => {
-    const formData = new FormData();
-    formData.append("file", file);
-    const headers = {};
-    const token = getToken();
-    if (token) headers.Authorization = `Bearer ${token}`;
-    const response = await fetch(`${API_BASE}/api/auth/profile-picture`, {
-      method: "POST",
-      headers,
-      body: formData,
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.detail || data.error || "Upload failed");
-    }
-    return data;
-  },
+  login: (payload) => localApi.login(payload),
+  signup: (payload) => localApi.signup(payload),
+  guestLogin: () => localApi.guestLogin(),
+  me: () => localApi.me(),
+  logout: () => localApi.logout(),
+  resendVerification: (payload) => localApi.resendVerification(payload),
+  verifyEmail: (token) => localApi.verifyEmail(token),
+  forgotPassword: (payload) => localApi.forgotPassword(payload),
+  resetPassword: (token, payload) => localApi.resetPassword(token, payload),
+  updateProfile: (payload) => localApi.updateProfile(payload),
+  changePassword: (payload) => localApi.changePassword(payload),
+  updateTheme: (themePreference) => localApi.updateTheme(themePreference),
+  exportData: () => localApi.exportData(),
+  importData: (data) => localApi.importData(data),
+  resetData: () => localApi.resetData(),
+  deleteAccount: () => localApi.deleteAccount(),
+  uploadProfilePicture: (file) => localApi.uploadProfilePicture(file),
   setToken,
   getToken,
   clearToken,
 
   // Habits
-  getHabits: () => request("/api/habits"),
-  createHabit: (payload) => request("/api/habits", { method: "POST", body: JSON.stringify(payload) }),
-  updateHabit: (id, payload) => request(`/api/habits/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
-  deleteHabit: (id) => request(`/api/habits/${id}`, { method: "DELETE" }),
+  getHabits: () => localApi.getHabits(),
+  createHabit: (payload) => localApi.createHabit(payload),
+  updateHabit: (id, payload) => localApi.updateHabit(id, payload),
+  deleteHabit: (id) => localApi.deleteHabit(id),
 
   // Events
-  getEvents: () => request("/api/events"),
-  getArchivedEvents: () => request("/api/events/archive"),
-  createEvent: (payload) => request("/api/events", { method: "POST", body: JSON.stringify(payload) }),
-  updateEvent: (id, payload) => request(`/api/events/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
-  deleteEvent: (id) => request(`/api/events/${id}`, { method: "DELETE" }),
+  getEvents: () => localApi.getEvents(),
+  getArchivedEvents: () => localApi.getArchivedEvents(),
+  createEvent: (payload) => localApi.createEvent(payload),
+  updateEvent: (id, payload) => localApi.updateEvent(id, payload),
+  deleteEvent: (id) => localApi.deleteEvent(id),
 
   // Notes
-  getNotes: () => request("/api/notes"),
-  createNote: (payload) => request("/api/notes", { method: "POST", body: JSON.stringify(payload) }),
-  deleteNote: (id) => request(`/api/notes/${id}`, { method: "DELETE" }),
-  uploadFile: async (file) => {
-    const formData = new FormData();
-    formData.append("file", file);
-    const headers = {};
-    const token = getToken();
-    if (token) headers.Authorization = `Bearer ${token}`;
-    const response = await fetch(`${API_BASE}/api/notes/upload`, {
-      method: "POST",
-      headers,
-      body: formData,
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.detail || data.error || "Upload failed");
-    }
-    return data;
-  },
+  getNotes: () => localApi.getNotes(),
+  createNote: (payload) => localApi.createNote(payload),
+  deleteNote: (id) => localApi.deleteNote(id),
+  uploadFile: (file) => localApi.uploadFile(file),
 
   // Stats
-  getStats: () => request("/api/stats"),
-  updateStats: (payload) => request("/api/stats", { method: "PUT", body: JSON.stringify(payload) }),
-  midnight: () => request("/api/stats/midnight", { method: "POST" }),
-  resetForge: () => request("/api/stats", { method: "DELETE" }),
+  getStats: () => localApi.getStats(),
+  updateStats: (payload) => localApi.updateStats(payload),
+  midnight: () => localApi.midnight(),
+  resetForge: () => localApi.resetForge(),
 };
