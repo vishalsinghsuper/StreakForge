@@ -133,7 +133,7 @@ export default function AvatarMenu({ user, onSelect, onLogout }) {
                 </div>
                 <div className="avatar-dropdown-identity-info">
                   <strong>{user.display_name || user.username}</strong>
-                  <span>{user.email}</span>
+                  <span>{user.email || `@${user.username}`}</span>
                 </div>
               </div>
 
@@ -169,7 +169,7 @@ export default function AvatarMenu({ user, onSelect, onLogout }) {
               </div>
               <p className="avatar-logout-confirm-title">Leave the Forge?</p>
               <p className="avatar-logout-confirm-desc">
-                You'll need to sign in again to access your data.
+                You can re-enter anytime with your User ID.
               </p>
               <div className="avatar-logout-confirm-actions">
                 <button

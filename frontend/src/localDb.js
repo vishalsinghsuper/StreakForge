@@ -7,7 +7,7 @@
  */
 
 const DB_NAME = "streakforge_local_db";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const TOKEN_KEY = "streakforge_token";
 const FALLBACK_KEY = "streakforge_local_db_fallback_v1";
 
@@ -209,10 +209,15 @@ function openDatabase() {
 
       req.onupgradeneeded = (event) => {
         const db = event.target.result;
+        const tx = event.target.transaction;
         if (!db.objectStoreNames.contains("users")) {
           const users = db.createObjectStore("users", { keyPath: "_id" });
           users.createIndex("username", "username", { unique: true });
-          users.createIndex("email", "email", { unique: true });
+        } else if (event.oldVersion < 2) {
+          const users = tx.objectStore("users");
+          if (users.indexNames.contains("email")) {
+            users.deleteIndex("email");
+          }
         }
         if (!db.objectStoreNames.contains("habits")) {
           const habits = db.createObjectStore("habits", { keyPath: "_id" });
@@ -596,19 +601,34 @@ export const localApi = {
   },
 
   async login({ username, password }) {
-    if (!username || !password) {
-      throw new Error("Username and password are required.");
+    const rawId = (username || "").trim();
+    if (!rawId) {
+      throw new Error("Please enter a User ID.");
     }
-    const normalized = username.trim().toLowerCase();
+    const normalized = rawId.toLowerCase();
     const users = await getAllFromStore("users");
-    const user = users.find((u) => u.username === normalized || u.email === normalized);
+    let user = users.find((u) => u.username === normalized || (u.email && u.email === normalized));
 
-    if (!user || user.isGuest) {
-      throw new Error("Incorrect username or password.");
-    }
-    const valid = await verifyPassword(password, user.passwordSalt, user.passwordHash);
-    if (!valid) {
-      throw new Error("Incorrect username or password.");
+    const pw = typeof password === "string" ? password : "";
+    if (!user) {
+      const { salt, hash } = pw ? await hashPassword(pw) : { salt: "", hash: "" };
+      const now = new Date().toISOString();
+      user = {
+        _id: generateId(),
+        username: normalized,
+        displayName: rawId,
+        email: "",
+        passwordHash: hash,
+        passwordSalt: salt,
+        isEmailVerified: true,
+        profilePicture: "",
+        dateOfBirth: null,
+        themePreference: localStorage.getItem("sf_lp_theme") || "dark",
+        createdAt: now,
+        updatedAt: now,
+      };
+      await putRecord("users", user);
+      await putRecord("userStates", defaultUserState(user._id));
     }
 
     const token = await createSession(user._id);
@@ -729,34 +749,15 @@ export const localApi = {
     return publicUser(user);
   },
 
-  async changePassword({ currentPassword, newPassword }) {
+  async changePassword({ newPassword }) {
     const user = await requireCurrentUser();
-    if (user.isGuest) {
-      if (!newPassword || newPassword.length < 6) {
-        throw new Error("New password must be at least 6 characters.");
-      }
-      const { salt, hash } = await hashPassword(newPassword);
-      user.passwordSalt = salt;
-      user.passwordHash = hash;
-      user.isGuest = false;
-      user.updatedAt = new Date().toISOString();
-      await putRecord("users", user);
-      return { message: "Password set successfully." };
-    }
-
-    if (!currentPassword || !newPassword) {
-      throw new Error("Both current and new passwords are required.");
-    }
-    if (newPassword.length < 6) {
-      throw new Error("New password must be at least 6 characters.");
-    }
-    const valid = await verifyPassword(currentPassword, user.passwordSalt, user.passwordHash);
-    if (!valid) {
-      throw new Error("Incorrect current password.");
+    if (!newPassword) {
+      throw new Error("New password is required.");
     }
     const { salt, hash } = await hashPassword(newPassword);
     user.passwordSalt = salt;
     user.passwordHash = hash;
+    user.isGuest = false;
     user.updatedAt = new Date().toISOString();
     await putRecord("users", user);
     return { message: "Password updated successfully." };

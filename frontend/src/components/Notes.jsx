@@ -115,6 +115,9 @@ function ImageLightbox({ imageUrl, filename, onClose }) {
           padding: "0.5rem 1rem",
           borderRadius: "99px",
           color: "white",
+          maxWidth: "calc(100vw - 2rem)",
+          flexWrap: "wrap",
+          justifyContent: "center",
           boxShadow: "0 4px 12px rgba(0,0,0,0.5)",
         }}
       >
@@ -322,7 +325,7 @@ export default function Notes({ notes, onAddNote, onDeleteNote }) {
             <span style={{ fontSize: "0.75rem", fontWeight: "700", textTransform: "uppercase", color: "var(--muted)", letterSpacing: "0.05em" }}>
               Staged Attachments ({attachments.length})
             </span>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "0.5rem" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 220px), 1fr))", gap: "0.5rem" }}>
               {attachments.map((item, idx) => {
                 const IconComponent = getFileIcon(item.mimeType, item.filename);
                 const isImg = item.mimeType?.startsWith("image/");
@@ -425,7 +428,7 @@ export default function Notes({ notes, onAddNote, onDeleteNote }) {
           </div>
         )}
 
-        <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+        <div className="note-actions-row" style={{ display: "flex", gap: "0.75rem", alignItems: "center", flexWrap: "wrap" }}>
           <GlowButton type="submit">
             <Save size={18} /> Save Note
           </GlowButton>
@@ -448,7 +451,7 @@ export default function Notes({ notes, onAddNote, onDeleteNote }) {
               border: "1px solid rgba(109, 93, 252, 0.3)",
               boxShadow: "0 0 10px rgba(109, 93, 252, 0.1)",
               borderRadius: "8px",
-              color: "#fff",
+              color: "var(--lamp-text)",
               display: "flex",
               alignItems: "center",
               gap: "0.5rem",
@@ -525,7 +528,7 @@ export default function Notes({ notes, onAddNote, onDeleteNote }) {
 
               {/* Note Content */}
               {item.content && (
-                <p style={{ margin: 0, width: "100%", fontSize: "0.95rem", color: "#e2daf0" }}>
+                <p style={{ margin: 0, width: "100%", fontSize: "0.95rem", color: "var(--lamp-text-secondary)" }}>
                   {item.content}
                 </p>
               )}
@@ -558,12 +561,10 @@ export default function Notes({ notes, onAddNote, onDeleteNote }) {
                       {imageAttachments.map((img, imgIdx) => (
                         <div
                           key={imgIdx}
-                          className="hover-lift hover-glow"
+                          className="hover-lift hover-glow note-thumb-card"
                           onClick={() => setActiveLightbox({ url: resolveMediaUrl(img.url), filename: img.filename })}
                           style={{
                             position: "relative",
-                            width: "160px",
-                            height: "160px",
                             borderRadius: "10px",
                             overflow: "hidden",
                             border: "1px solid var(--border)",
@@ -663,7 +664,7 @@ export default function Notes({ notes, onAddNote, onDeleteNote }) {
                                     margin: 0,
                                     fontSize: "0.85rem",
                                     fontWeight: "600",
-                                    color: "#e2daf0",
+                                    color: "var(--lamp-text)",
                                     overflow: "hidden",
                                     textOverflow: "ellipsis",
                                     whiteSpace: "nowrap",
@@ -681,16 +682,17 @@ export default function Notes({ notes, onAddNote, onDeleteNote }) {
                             <button
                               onClick={() => triggerDownload(doc.url, doc.filename)}
                               style={{
-                                background: "rgba(255, 255, 255, 0.06)",
-                                border: "1px solid rgba(255, 255, 255, 0.1)",
-                                color: "#ddd7ea",
-                                width: "32px",
-                                height: "32px",
+                                background: "var(--lamp-glass)",
+                                border: "1px solid var(--lamp-border)",
+                                color: "var(--lamp-text-secondary)",
+                                width: "36px",
+                                height: "36px",
                                 borderRadius: "6px",
                                 display: "grid",
                                 placeItems: "center",
                                 cursor: "pointer",
                                 transition: "all 0.2s ease",
+                                flexShrink: 0,
                               }}
                               className="icon-btn hover-lift"
                               title={`Download ${doc.filename}`}

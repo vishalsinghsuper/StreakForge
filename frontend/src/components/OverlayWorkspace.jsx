@@ -171,7 +171,7 @@ function ProfileOverlay({ user, api, onUserUpdate, onClose, setToast }) {
                 <Mail size={13} />
                 Email Address
               </label>
-              <div className="ow-input ow-input--readonly">{user.email}</div>
+              <div className="ow-input ow-input--readonly">{user.email || "Not set (Local ID)"}</div>
             </div>
             <div className="ow-field">
               <label className="ow-label">
@@ -188,7 +188,7 @@ function ProfileOverlay({ user, api, onUserUpdate, onClose, setToast }) {
             <div className="ow-field">
               <label className="ow-label">
                 <Hash size={13} />
-                Username
+                User ID
               </label>
               <div className="ow-input ow-input--readonly">@{user.username}</div>
             </div>
@@ -297,10 +297,10 @@ function SettingsOverlay({ user, api, onUserUpdate, onClose, setToast, onLogout 
 
   async function handlePasswordChange(e) {
     e.preventDefault();
-    if (!currentPassword || !newPassword) return;
+    if (!newPassword) return;
     setIsChangingPass(true);
     try {
-      await api.changePassword({ currentPassword, newPassword });
+      await api.changePassword({ newPassword });
       setToast({ message: "Password updated successfully." });
       setCurrentPassword("");
       setNewPassword("");
@@ -484,15 +484,8 @@ function SettingsOverlay({ user, api, onUserUpdate, onClose, setToast, onLogout 
               <form onSubmit={handlePasswordChange} className="ow-form">
                 <div className="ow-field-grid">
                   <div className="ow-field">
-                    <label className="ow-label">Current Password</label>
-                    <input
-                      className="ow-input"
-                      type="password"
-                      placeholder="Enter current password"
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                      required
-                    />
+                    <label className="ow-label">User ID</label>
+                    <div className="ow-input ow-input--readonly">@{user.username}</div>
                   </div>
                   <div className="ow-field">
                     <label className="ow-label">New Password</label>

@@ -245,9 +245,14 @@ export default function Dashboard({ user, api, onUserUpdate, onLogout }) {
         <main className="workspace">
           {/* Top Bar */}
           <header className="topbar">
-            <div>
-              <h1>StreakForge</h1>
-              <p>Execute the standard.</p>
+            <div className="topbar-title-wrap">
+              <div className="topbar-mobile-mark" aria-hidden="true">
+                <Flame size={16} color="#fff" />
+              </div>
+              <div>
+                <h1>StreakForge</h1>
+                <p>Execute the standard.</p>
+              </div>
             </div>
             <div className="topbar-right">
               <div className="summary">
@@ -331,6 +336,42 @@ export default function Dashboard({ user, api, onUserUpdate, onLogout }) {
           )}
         </main>
       </div>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav className="mobile-bottom-nav" aria-label="Primary navigation">
+        <button
+          type="button"
+          className={tab === "forge" ? "active" : ""}
+          onClick={() => setTab("forge")}
+        >
+          <Flame size={20} />
+          <span>Forge</span>
+        </button>
+        <button
+          type="button"
+          className={tab === "events" ? "active" : ""}
+          onClick={() => setTab("events")}
+        >
+          <CalendarDays size={20} />
+          <span>Events</span>
+        </button>
+        <button
+          type="button"
+          className={tab === "notes" ? "active" : ""}
+          onClick={() => setTab("notes")}
+        >
+          <BookOpen size={20} />
+          <span>Notes</span>
+        </button>
+        <button
+          type="button"
+          className={tab === "archive" ? "active" : ""}
+          onClick={() => setTab("archive")}
+        >
+          <Archive size={20} />
+          <span>Archive</span>
+        </button>
+      </nav>
 
       {/* ─── Overlay Workspace (Profile / Settings / About) ─── */}
       {(activeOverlay === "profile" ||
