@@ -722,7 +722,7 @@ function AboutOverlay({ onClose }) {
           <div className="ow-founder-body">
             <div className="ow-founder-avatar" style={{ padding: 0, overflow: "hidden", background: "transparent" }}>
               <img
-                src="/assets/vishal-avatar.jpg"
+                src={`${import.meta.env.BASE_URL}assets/vishal-avatar.jpg`}
                 alt="Vishal Kumar Singh"
                 style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%", display: "block" }}
               />
